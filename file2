@@ -1,0 +1,56 @@
+import sqlite3
+from datetime import datetime
+
+DB = "expenses.db"
+
+conn = sqlite3.connect(DB)
+cur = conn.cursor()
+
+cur.execute("""
+CREATE TABLE IF NOT EXISTS expenses (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    amount REAL,
+    category TEXT,
+    note TEXT,
+    date TEXT
+)
+""")
+conn.commit()
+
+def add_expense(amount, category, note):
+    date = datetime.now().strftime("%Y-%m-%d")
+    cur.execute("INSERT INTO expenses(amount,category,note,date) VALUES (?,?,?,?)",
+                (amount, category, note, date))
+    conn.commit()
+
+def list_expenses():
+    cur.execute("SELECT * FROM expenses ORDER BY date DESC")
+    rows = cur.fetchall()
+    for r in rows:
+        print(r)
+
+def monthly_total(month):
+    cur.execute("SELECT SUM(amount) FROM expenses WHERE date LIKE ?", (f"{month}%",))
+    total = cur.fetchone()[0]
+    print(f"Total for {month}: {total}")
+
+if __name__ == "__main__":
+    while True:
+        print("\n1. Add Expense\n2. List Expenses\n3. Monthly Total\n4. Exit")
+        ch = input("Choose: ")
+
+        if ch == "1":
+            amt = float(input("Amount: "))
+            cat = input("Category: ")
+            note = input("Note: ")
+            add_expense(amt, cat, note)
+
+        elif ch == "2":
+            list_expenses()
+
+        elif ch == "3":
+            month = input("Enter month (YYYY-MM): ")
+            monthly_total(month)
+
+        elif ch == "4":
+            break
